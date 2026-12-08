@@ -1237,6 +1237,27 @@ const QUESTIONS = [
 {id:'qN102',module:'NGS6.5',type:'scenario',image:'images/ngsc71.png',question:'Based on the situation, answer the questions.\n(1) Grasshoppers are insects. Name two characteristics of this group of animals.\n(2) Why is it difficult to spot the grasshopper in the picture?\n(3) It is hard to spot grasshoppers in the natural environment. How does it help them survive?',answer:'(1) They have three pairs of legs. / Their bodies are made up of three parts: head, thorax and abdomen. / They have a pair of antennae on their heads. / Some have one or two pairs of wings. (Any two.)\n(2) Because its body colour is similar to the colour of its surroundings.\n(3) The predators cannot spot them and eat them.',explanation:''},
 {id:'qN103',module:'NGS6.5',type:'scenario',image:'images/ngsc72.jpeg',question:'Based on the situation, answer the questions.\n(1) Which group do sharks belong to? What are the characteristics of this group of animals? Name two.\n(2) Is Dad right that whales are fish? Why or why not?\n(3) What other sea animals belong to the same group as whales? Name two.',answer:'(1) Fish. Have wet skin / are usually covered with scales / have fins for swimming and keeping balance / breathe with gills. (Any two.)\n(2) No, because whales feed their young with milk, so they are mammals. (Or other reasonable answers.)\n(3) Sea lion / Seal / Walrus / Dolphin. (Any two or other reasonable answers.)',explanation:''},
 
+// ---- 6.6 填充題（一）：世界人口問題 ----
+{id:'q6101',module:'6.6',type:'fill',part:'一',question:'現時世界人口主要分佈在亞洲、非洲、__________、北美洲和南美洲，當中超過半數的人口居住在亞洲。',answer:'歐洲',explanation:'世界人口主要分佈在亞洲、非洲、歐洲、北美洲和南美洲，全球人口分佈不均，超過半數人口居住在亞洲。'},
+{id:'q6102',module:'6.6',type:'fill',part:'一',question:'七大洲中，__________ 的人口最多。',answer:'亞洲',explanation:'根據2017年資料，亞洲人口約45億，是七大洲中人口最多的一洲。'},
+{id:'q6103',module:'6.6',type:'fill',part:'一',question:'七大洲中，亞洲和 __________ 的人口密度較高。',answer:'歐洲',explanation:'從世界人口分佈圖可見，亞洲和歐洲的人口密度較高。'},
+{id:'q6104',module:'6.6',type:'fill',part:'一',question:'地球上的 __________ 和接近北極的地區，幾乎沒有人居住。',answer:'南極洲',explanation:'南極洲和接近北極的地區氣候極度寒冷，不適合人類居住，所以幾乎無人居住。'},
+{id:'q6105',module:'6.6',type:'fill',part:'一',question:'全球整體人口不斷 __________，根據2019年人口資料，全球總人口約有77億。',answer:'上升／增長',explanation:'由於醫療技術進步、環境衛生改善及糧食生產技術提升，世界人口不斷上升。'},
+{id:'q6106',module:'6.6',type:'fill',part:'一',question:'聯合國預計，由現在至2050年，__________ 將成為人口增長最快的地區。',answer:'非洲',explanation:'聯合國預計，由現在到2050年，非洲將成為人口增長最快的地區。'},
+{id:'q6107',module:'6.6',type:'fill',part:'一',question:'由於發展中國家人民的教育水平較低，欠缺 _________ 的知識和觀念，所以人口不斷增加。',answer:'節育',explanation:'非洲等發展中國家人民的節育觀念較薄弱，普遍認為多子女是福氣，所以出生率非常高。'},
+{id:'q6108',module:'6.6',type:'fill',part:'一',question:'醫療技術及糧食生產技術的提升，是導致 _______________ 的要素。',answer:'人口增加',explanation:'醫療技術進步令人們壽命延長，糧食生產技術提升令糧食充足，都會令人口增加。'},
+{id:'q6109',module:'6.6',type:'fill',part:'一',question:'計劃生育有助 __________ 人口的增長，從而減輕人口膨脹為社會帶來的壓力。',answer:'控制',explanation:'非洲各國政府鼓勵人民計劃生育，並加強教育，以控制人口增長。'},
+{id:'q6110',module:'6.6',type:'fill',part:'一',question:'人口膨脹為社會帶來沉重壓力，如社會設施不足、醫療負擔加重、__________ 和 __________ 需求上升。',answer:'糧食、教育',explanation:'人口高速增長會帶來社會設施不足、醫療負擔沉重，以及糧食和教育需求上升等挑戰。'},
+{id:'q6111',module:'6.6',type:'fill',part:'一',question:'隨着出生率和死亡率的下降，令 _______________ 成為已發展的國家和地區正在面對的問題。',answer:'人口老化',explanation:'日本、香港等已發展國家和地區出生人數減少，長者人口比例持續上升，造成人口老化問題。'},
+{id:'q6112',module:'6.6',type:'fill',part:'一',question:'日本的 __________ 人數持續下降，__________ 人口比例不斷上升，導致人口老化。',answer:'出生、長者',explanation:'1980至2015年，日本出生人數由約160萬跌至約100萬，65歲以上人口比例則由約9%升至約27%。'},
+{id:'q6113',module:'6.6',type:'fill',part:'一',question:'為鼓勵生育以應對出生人數減少，俄羅斯的在職產婦享有3年的 _______________。',answer:'有薪產假',explanation:'在俄羅斯，在職產婦享有3年產假，在這期間可獲發薪金，以鼓勵生育。'},
+{id:'q6114',module:'6.6',type:'fill',part:'一',question:'人口老化導致 __________ 人口減少，並增加對醫療和 _______________ 的需求。',answer:'勞動、社會福利',explanation:'人口老化會令勞動人口不足，影響經濟發展；同時對醫療和社會福利的需求增加，加重政府開支。'},
+{id:'q6115',module:'6.6',type:'fill',part:'一',question:'鼓勵 __________ 和延遲 _______________ 有助解決人口老化的問題。',answer:'生育、退休年齡',explanation:'政府可推行鼓勵生育政策，及延遲退休年齡（如日本把公務員退休年齡由60歲增至65歲），以應對人口老化。'},
+{id:'q6116',module:'6.6',type:'fill',part:'一',question:'香港政府旗下的「長者學苑」為長者舉辦 _______________ 課程，有助他們重投勞動市場。',answer:'技能培訓',explanation:'「長者學苑」為長者提供技能培訓，讓他們學習新技能，繼續貢獻社會。'},
+{id:'q6117',module:'6.6',type:'fill',part:'一',question:'由2009年起，香港政府推行 _______________ 計劃，減輕長者的醫療開支。',answer:'醫療券',explanation:'香港政府推行長者醫療券計劃，資助長者使用私營醫療服務，減輕他們的醫療開支。'},
+{id:'q6118',module:'6.6',type:'fill',part:'一',question:'_______________ 為有需要的長者提供家居護理和社區照顧服務。',answer:'社會福利署',explanation:'社會福利署為有需要的長者提供家居和社區照顧服務，例如送飯、家居清潔和護理。'},
+{id:'q6119',module:'6.6',type:'fill',part:'一',question:'我們要多 __________ 和幫助長者，建立關愛的社會。',answer:'關懷',explanation:'在香港，政府採取多種措施應對人口老化問題，我們也要多關懷和幫助長者，建立關愛的社會。'},
+
 
 ];
 
