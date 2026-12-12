@@ -1481,8 +1481,8 @@ const QUESTIONS = [
   answer:['B','A','D','C','E'],
   explanation:'鯨 → 海豚 → 八爪魚 → 蟹 → 蝦。'},
 {id:'q5404',module:'6.5',type:'order',part:'一',question:'把以下有花植物的花朵體積由大至小順序排列出來。',
-  items:[{key:'A',text:'向日葵。'},{key:'B',text:'玫瑰。'},{key:'C',text:'水仙。'},{key:'D',text:'蘆葦。'}],
-  answer:['A','B','C','D'],
+  items:[{key:'A',text:'水仙。'},{key:'B',text:'向日葵。'},{key:'C',text:'蘆葦。'},{key:'D',text:'玫瑰。'}],
+  answer:['B','D','A','C'],
   explanation:'向日葵 → 玫瑰 → 水仙 → 蘆葦。有花植物的花朵外形和大小各有不同，蘆葦的花很細小。'},
 
 // ---- 6.5 配對題（一）：生物的分類 ----
