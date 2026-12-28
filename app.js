@@ -2857,6 +2857,10 @@ const QuizEngine = {
     const seqRow = document.createElement('div');
     seqRow.className = 'order-seq-row';
     seqRow.id = 'orderSeqRow';
+    // Answer always follows the slots on screen, even after one is cleared and refilled
+    const syncAnswer = () => {
+      this.currentUserAnswer = [...seqRow.querySelectorAll('.order-slot')].map(s => s.dataset.key).filter(Boolean);
+    };
     q.items.forEach((_, i) => {
       if (i > 0) {
         const arrow = document.createElement('span');
@@ -2872,9 +2876,6 @@ const QuizEngine = {
         // Return item to pool
         const key = slot.dataset.key;
         if (!key) return;
-        // Remove from answer
-        const pos = this.currentUserAnswer.indexOf(key);
-        if (pos !== -1) this.currentUserAnswer.splice(pos, 1);
         // Re-enable pool card
         const card = area.querySelector(`.order-card[data-key="${key}"]`);
         if (card) { card.classList.remove('used'); card.disabled = false; }
@@ -2882,6 +2883,7 @@ const QuizEngine = {
         slot.textContent = ' ';
         delete slot.dataset.key;
         slot.classList.remove('filled');
+        syncAnswer();
         AudioMgr.click();
       };
       seqRow.appendChild(slot);
@@ -2908,7 +2910,7 @@ const QuizEngine = {
             slot.classList.add('filled');
             card.classList.add('used');
             card.disabled = true;
-            this.currentUserAnswer.push(item.key);
+            syncAnswer();
             placed = true;
           }
         });
