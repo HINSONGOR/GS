@@ -2566,7 +2566,9 @@ const QuizEngine = {
       const ta = document.createElement('textarea');
       ta.className = 'quiz-textarea';
       ta.rows = rows;
-      ta.placeholder = q.type === 'fill' ? '請填入答案⋯' : '請在此輸入你的答案⋯';
+      const blankCount = q.type === 'fill' ? (q.question.match(/_{2,}/g) || []).length : 0;
+      ta.placeholder = blankCount > 1 ? `請順序填入 ${blankCount} 個答案，用「、」分隔⋯`
+        : q.type === 'fill' ? '請填入答案⋯' : '請在此輸入你的答案⋯';
       ta.oninput = () => { this.currentUserAnswer = ta.value.trim(); };
       area.appendChild(ta);
 
@@ -2976,6 +2978,55 @@ const QuizEngine = {
     App.updateDashToday();
   },
 
+  // Every accepted set of answers for a fill question, one entry per blank, each entry a list of alternatives.
+  // Data uses 、 between blanks and ／ between alternatives; some older questions use ／ between blanks.
+  fillAnswerSets(q) {
+    const blanks = (q.question.match(/_{2,}/g) || []).length;
+    const variants = q.answer.split('／');
+    if (variants.every(v => v.split('、').length === blanks)) return variants.map(v => v.split('、').map(x => [x]));
+    const parts = q.answer.split('、');
+    if (parts.length === blanks) return [parts.map(p => p.split('／'))];
+    if (variants.length === blanks) return [variants.map(v => [v])];
+    return variants.map(v => [[v]]);
+  },
+
+  // Groups of blanks listed side by side (「__、__ 和 __」), whose order does not matter
+  fillFreeGroups(q, count) {
+    if (/次序可調動/.test(q.explanation || '')) return [[...Array(count).keys()]];
+    const between = q.question.split(/_{2,}/).slice(1, -1);
+    const groups = [[0]];
+    for (let i = 1; i < count; i++) {
+      if (/^\s*(、|,|，|和|及|與|or|and|, and)\s*$/.test(between[i - 1] || '')) groups[groups.length - 1].push(i);
+      else groups.push([i]);
+    }
+    return groups;
+  },
+
+  checkFill(q, userAns) {
+    if (typeof userAns !== 'string') return false;
+    const same = {'羣':'群','温':'溫','裏':'裡','着':'著','艷':'豔','臺':'台','污':'汙'};
+    const norm = t => t.normalize('NFKC').replace(/[\p{P}\p{S}\s]/gu, '').toLowerCase().replace(/[羣温裏着艷臺污]/g, c => same[c]);
+    const text = userAns.replace(/(^|[\s、，,；;])\(?\d{1,2}[.．)）]\s*/g, '$1');
+    const whole = norm(text);
+    if (!whole) return false;
+    const splits = [/[、，,；;。／/\n]+/, /[、，,；;。／/\n]+|\s+/, /[、，,；;。／/\s]+|和|及|與/]
+      .map(re => text.split(re).map(norm).filter(Boolean));
+
+    return this.fillAnswerSets(q).some(set => {
+      const alts = set.map(a => a.map(norm));
+      const groups = this.fillFreeGroups(q, alts.length);
+      // Every order in which the blanks may be written
+      const perms = a => a.length < 2 ? [a] : a.flatMap((x, i) => perms([...a.slice(0, i), ...a.slice(i + 1)]).map(p => [x, ...p]));
+      const orders = groups.reduce((acc, g) => acc.flatMap(o => perms(g).map(p => [...o, ...p])), [[]]);
+      return orders.some(order => {
+        if (splits.some(got => got.length === order.length && order.every((b, i) => alts[b].includes(got[i])))) return true;
+        // Answers typed or dictated without separators
+        const joined = order.reduce((acc, b) => acc.flatMap(t => alts[b].map(x => t + x)), ['']);
+        return joined.includes(whole);
+      });
+    });
+  },
+
   checkAnswer(q, userAns) {
     if (userAns === null || userAns === undefined || userAns === '') return false;
     if (q.type === 'mc') {
@@ -3006,15 +3057,8 @@ const QuizEngine = {
       if (!Array.isArray(userAns) || userAns.some(v => v === null)) return false;
       return JSON.stringify(userAns) === JSON.stringify(q.answer);
     }
-    // Fill: check answer contains expected keywords
-    if (q.type === 'fill') {
-      if (typeof userAns !== 'string' || userAns.trim() === '') return false;
-      const normalize = s => s.replace(/[，。、！？《》〈〉「」『』【】\s]/g,'').toLowerCase();
-      const got = normalize(userAns);
-      // Support multiple correct answers separated by ／
-      const variants = q.answer.split('／').map(normalize);
-      return variants.some(v => got.includes(v) || v.includes(got));
-    }
+    // Fill: every blank must match the answer
+    if (q.type === 'fill') return this.checkFill(q, userAns);
     // Short / scenario / analysis: give credit for effort (teacher marks manually)
     if (typeof userAns === 'string' && userAns.trim().length > 0) return true;
     return false;
@@ -3039,6 +3083,9 @@ const QuizEngine = {
         } else {
           correctStr = '正確答案：' + letters[q.answer] + '. ' + q.options[q.answer];
         }
+      }
+      if (q.type === 'fill') {
+        correctStr = '正確答案：' + this.fillAnswerSets(q).map(set => set.map(a => a.join('／')).join('、')).join('　或　');
       }
       res.textContent = '❌ 答錯了！' + correctStr;
       // Highlight correct MC option
