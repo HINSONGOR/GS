@@ -3041,6 +3041,12 @@ let STATE = {
 
 const XP_PER_LEVEL = 100;
 
+// Calendar date where the player is (toISOString gives the UTC date, a day behind before 8am in Hong Kong)
+function localDate(t = Date.now()) {
+  const d = new Date(t);
+  return [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-');
+}
+
 // ============ STORAGE ============
 const Store = {
   KEY: 'hinson_v2', _db: null, _ready: false,
@@ -3057,6 +3063,22 @@ const Store = {
       const d = localStorage.getItem(this.KEY);
       if (d) STATE = Object.assign(STATE, JSON.parse(d));
     } catch(e) {}
+  },
+  // Another tab or window saved something newer: take it, so this one does not overwrite it later.
+  sync() {
+    let d = null;
+    try { d = JSON.parse(localStorage.getItem(this.KEY)); } catch(e) {}
+    if (!d || (d.savedAt || 0) <= (STATE.savedAt || 0)) return;
+    const { currentModule, currentQType } = STATE;
+    STATE = Object.assign(STATE, d, { currentModule, currentQType });
+    App.updateStatsBar();
+    if (typeof gsUpdateGachaBtn === 'function') gsUpdateGachaBtn();
+  },
+  watch() {
+    window.addEventListener('storage', e => { if (e.key === this.KEY) this.sync(); });
+    window.addEventListener('pageshow', () => this.sync());
+    window.addEventListener('focus', () => this.sync());
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) this.sync(); });
   },
   // Use the second copy when it is newer than (or the only one left of) the first.
   async recover() {
@@ -3908,14 +3930,11 @@ const QuizEngine = {
     }
     if (q.type === 'classify') {
       if (typeof userAns !== 'object') return false;
-      let allCorrect = true;
-      q.categories.forEach(cat => {
-        const expected = q.answer[cat] || [];
-        const got = userAns[cat] || [];
-        if (expected.length !== got.length) allCorrect = false;
-        expected.forEach(e => { if (!got.includes(e)) allCorrect = false; });
+      // An option listed under two categories is right in either one, as it can only be placed once.
+      return q.options.every(o => {
+        const placed = q.categories.filter(cat => (userAns[cat] || []).includes(o));
+        return placed.length === 1 && (q.answer[placed[0]] || []).includes(o);
       });
-      return allCorrect;
     }
     if (q.type === 'order') {
       if (!Array.isArray(userAns) || userAns.length !== q.answer.length) return false;
@@ -4074,7 +4093,7 @@ const QuizEngine = {
     // Daily log entry
     const elapsed = this.sessionStartTime ? Math.round((Date.now() - this.sessionStartTime) / 1000) : 0;
     const logEntry = {
-      date: new Date().toISOString().slice(0,10),
+      date: localDate(),
       ts: Date.now(),
       module: STATE.currentModule || '—',
       qtype: STATE.currentQType || '—',
@@ -4493,7 +4512,7 @@ const Report = {
           if (!byDate[e.date]) byDate[e.date] = [];
           byDate[e.date].push(e);
         });
-        const cutDate = new Date(Date.now() - 14*86400000).toISOString().slice(0,10);
+        const cutDate = localDate(Date.now() - 14*86400000);
         let html = '';
         Object.keys(byDate).filter(d => d >= cutDate).sort((a,b) => b.localeCompare(a)).forEach(date => {
           const entries = byDate[date];
@@ -4531,6 +4550,7 @@ const App = {
   async init() {
     Store.load();
     await Store.recover();
+    Store.watch();
     Particles.init();
     AudioMgr.init();
 
@@ -4848,11 +4868,11 @@ const App = {
 function gsBuildCheckinWidget(){
   const ci=STATE.studyCheckIn||{streak:0,maxStreak:0,history:[]};
   const qualSet=new Set(ci.history||[]);
-  const today=new Date().toISOString().slice(0,10);
+  const today=localDate();
   const cells=[];
   for(let i=34;i>=0;i--){
     const d=new Date(Date.now()-i*86400000);
-    const ds=d.toISOString().slice(0,10);
+    const ds=localDate(d);
     const dayNum=d.getDate();
     const isToday=ds===today;
     let cls=qualSet.has(ds)?'ci-cell ci-done':'ci-cell ci-miss';
@@ -4891,7 +4911,7 @@ function gsBuildDailyLog(){
   const QTYPES={mc:'選擇題',fill:'填充題',short:'簡答題',analysis:'分析題',classify:'分類題',scenario:'情景題',match:'配對題',order:'排序題'};
   const byDate={};
   [...log].reverse().forEach(e=>{if(!byDate[e.date])byDate[e.date]=[];byDate[e.date].push(e);});
-  const cutDate=new Date(Date.now()-14*86400000).toISOString().slice(0,10);
+  const cutDate=localDate(Date.now()-14*86400000);
   const dates=Object.keys(byDate).filter(d=>d>=cutDate).sort((a,b)=>b.localeCompare(a));
   const dow=['日','一','二','三','四','五','六'];
   if(!dates.length) return '<div style="color:rgba(245,230,200,0.4);font-size:0.82rem">最近14日沒有紀錄。</div>';
@@ -4917,7 +4937,7 @@ function gsShowParent(){
   const ci=STATE.studyCheckIn||{};
   const streak=ci.streak||0;
   const history=ci.history||[];
-  const today=new Date().toISOString().slice(0,10);
+  const today=localDate();
   const todaySecs=(STATE.dailyLog||[]).filter(r=>r.date===today).reduce((s,r)=>s+r.secs,0);
   const todayMins=Math.floor(todaySecs/60);
   const total=STATE.stats.totalAnswered||0;
@@ -4928,7 +4948,7 @@ function gsShowParent(){
   const weak=mods.filter(([k,st])=>st.answered>=3&&st.correct/st.answered<0.6);
   const histSet=new Set(history);
   const ciCells=[];
-  for(let i=34;i>=0;i--){const d=new Date(today+'T00:00:00');d.setDate(d.getDate()-i);const ds=d.toISOString().slice(0,10);const cls=ds===today?'ci-today':histSet.has(ds)?'ci-done':'ci-miss';ciCells.push(`<div class="ci-cell ${cls}" title="${ds}"></div>`);}
+  for(let i=34;i>=0;i--){const d=new Date(today+'T00:00:00');d.setDate(d.getDate()-i);const ds=localDate(d);const cls=ds===today?'ci-today':histSet.has(ds)?'ci-done':'ci-miss';ciCells.push(`<div class="ci-cell ${cls}" title="${ds}"></div>`);}
   const prizes=gsGetPrizes();
   const tw=prizes.reduce((s,p)=>s+p.weight,0);
   const cost=STATE.gachaCost!=null?STATE.gachaCost:300;
@@ -4982,9 +5002,9 @@ function updateStudyCheckin(){
   log.forEach(r=>{byDate[r.date]=(byDate[r.date]||0)+r.secs;});
   const qualDates=Object.keys(byDate).filter(d=>byDate[d]>=1200).sort();
   const qualSet=new Set(qualDates);
-  function streakFrom(ds){let n=0;let d=new Date(ds+'T00:00:00');while(qualSet.has(d.toISOString().slice(0,10))){n++;d.setDate(d.getDate()-1);}return n;}
-  const today=new Date().toISOString().slice(0,10);
-  const yest=new Date(Date.now()-86400000).toISOString().slice(0,10);
+  function streakFrom(ds){let n=0;let d=new Date(ds+'T00:00:00');while(qualSet.has(localDate(d))){n++;d.setDate(d.getDate()-1);}return n;}
+  const today=localDate();
+  const yest=localDate(Date.now()-86400000);
   const streak=qualSet.has(today)?streakFrom(today):streakFrom(yest);
   const prev=STATE.studyCheckIn||{};
   const prevStreak=prev.streak||0;
@@ -5083,7 +5103,7 @@ function gsSpinGacha(){
     for(const p of prizes){r-=p.weight;if(r<=0){picked=p;break;}}
     STATE.coins-=cost;
     STATE.gachaHistory=STATE.gachaHistory||[];
-    STATE.gachaHistory.unshift({date:new Date().toISOString().slice(0,10),emoji:picked.emoji,name:picked.name,coins:cost});
+    STATE.gachaHistory.unshift({date:localDate(),emoji:picked.emoji,name:picked.name,coins:cost});
     if(STATE.gachaHistory.length>50)STATE.gachaHistory=STATE.gachaHistory.slice(0,50);
     Store.save();
     cap.className='gacha-egg cracking';
