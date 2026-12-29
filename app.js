@@ -3043,13 +3043,72 @@ const XP_PER_LEVEL = 100;
 
 // ============ STORAGE ============
 const Store = {
-  save() { try { localStorage.setItem('hinson_v2', JSON.stringify(STATE)); } catch(e){} },
+  KEY: 'hinson_v2', _db: null, _ready: false,
+  // Saved in localStorage, with a second copy in IndexedDB in case the first is full or blocked.
+  save() {
+    STATE.savedAt = Date.now();
+    const data = JSON.stringify(STATE);
+    let ok = false;
+    try { localStorage.setItem(this.KEY, data); ok = true; } catch(e) {}
+    this._mirror(data).then(copied => { if (ok || copied) this._hideWarning(); else this._warn(); });
+  },
   load() {
     try {
-      const d = localStorage.getItem('hinson_v2');
+      const d = localStorage.getItem(this.KEY);
       if (d) STATE = Object.assign(STATE, JSON.parse(d));
     } catch(e) {}
-  }
+  },
+  // Use the second copy when it is newer than (or the only one left of) the first.
+  async recover() {
+    const read = this._read().then(d => {
+      this._ready = true;
+      return d;
+    }).catch(() => null);
+    const d = await Promise.race([read, new Promise(r => setTimeout(() => r(null), 1500))]);
+    try {
+      const copy = d && JSON.parse(d);
+      if (copy && (copy.savedAt || 0) > (STATE.savedAt || 0)) STATE = Object.assign(STATE, copy);
+    } catch(e) {}
+    try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch(e) {}
+  },
+  _open() {
+    if (!this._db) this._db = new Promise((res, rej) => {
+      const r = indexedDB.open('hinson_gs', 1);
+      r.onupgradeneeded = () => r.result.createObjectStore('kv');
+      r.onsuccess = () => res(r.result);
+      r.onerror = () => rej(r.error);
+    });
+    return this._db;
+  },
+  async _read() {
+    const db = await this._open();
+    return new Promise((res, rej) => {
+      const r = db.transaction('kv').objectStore('kv').get(this.KEY);
+      r.onsuccess = () => res(r.result || null);
+      r.onerror = () => rej(r.error);
+    });
+  },
+  async _mirror(data) {
+    if (!this._ready) return false;
+    try {
+      const db = await this._open();
+      return await new Promise(res => {
+        const t = db.transaction('kv', 'readwrite');
+        t.objectStore('kv').put(data, this.KEY);
+        t.oncomplete = () => res(true);
+        t.onerror = t.onabort = () => res(false);
+      });
+    } catch(e) { return false; }
+  },
+  _warn() {
+    if (document.getElementById('saveWarning')) return;
+    const el = document.createElement('div');
+    el.id = 'saveWarning';
+    el.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:99999;padding:12px 16px;background:#b3261e;color:#fff;font-size:0.95rem;line-height:1.5;text-align:center';
+    el.textContent = '⚠️ 紀錄儲存唔到，關閉頁面後會消失。請檢查 Safari 有冇開啟「阻擋所有 Cookie」，或者儲存空間已滿。';
+    document.body.appendChild(el);
+  },
+  _hideWarning() { const el = document.getElementById('saveWarning'); if (el) el.remove(); }
 };
 
 // ============ AUDIO MANAGER ============
@@ -4469,8 +4528,9 @@ const Report = {
 const App = {
   lastQuizModule: null, lastQuizType: null,
 
-  init() {
+  async init() {
     Store.load();
+    await Store.recover();
     Particles.init();
     AudioMgr.init();
 
